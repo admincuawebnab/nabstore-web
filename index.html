@@ -293,22 +293,25 @@
         <div id="danh-sach-bxh" class="grid-list"></div>
       </section>
 
-      <!-- LAYMA / KIẾM BXU -->
+      <!-- KIẾM BXU QUA LINK VƯỢT -->
       <section id="tab-layma" class="tab-content">
         <div class="page-heading">
           <div class="eyebrow">REWARDS / 11</div>
           <h2 class="section-title">Kiếm Bxu</h2>
-          <p>Hoàn thành nhiệm vụ Layma để nhận 500 Bxu sau khi lượt hoàn thành được xác minh.</p>
+          <p>Mở link Layma do admin cung cấp. Mỗi tài khoản có tối đa 2 lượt lấy link mỗi ngày.</p>
         </div>
-        <div class="the-form" id="layma-card" style="max-width:680px;">
-          <div class="form-index">11</div>
-          <div style="font-size:42px;margin:4px 0 12px;">🔗</div>
-          <h3 style="margin:0 0 8px;">Nhiệm vụ Layma</h3>
-          <p style="margin:0 0 16px;color:var(--muted,#777);">Phần thưởng cố định: <strong>500 Bxu</strong> cho mỗi phiên hợp lệ. Một phiên chỉ được nhận thưởng một lần.</p>
-          <button type="button" id="layma-start-btn">TẠO LINK NHIỆM VỤ <span>↗</span></button>
-          <button type="button" id="layma-check-btn" style="margin-top:10px;">KIỂM TRA TRẠNG THÁI</button>
-          <p id="layma-message" class="thong-bao" role="status" aria-live="polite" style="line-height:1.6;">Tạo link để bắt đầu. Khi quay về, website kiểm tra trạng thái phiên.</p>
-          <a id="layma-open-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;margin-top:12px;">Mở nhiệm vụ Layma ↗</a>
+        <div id="layma-bypass-card" style="max-width:680px;margin:18px auto;padding:30px 28px;border:1px solid #d6a83a;border-radius:26px;background:linear-gradient(145deg,#101522,#171d2c);color:#f7f7fb;box-shadow:0 18px 48px rgba(0,0,0,.18);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div style="font-size:30px;font-weight:900;letter-spacing:2px;">NAB <span style="color:#e0b341;">REWARDS</span></div>
+            <div style="font-size:14px;font-weight:800;letter-spacing:1px;color:#e0b341;transform:rotate(-5deg);">NABSTORE.SITE</div>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:9px;margin:24px 0 18px;padding:10px 18px;border-radius:999px;background:#e0b341;color:#111827;font-size:20px;font-weight:850;">🪙 Kiếm Bxu</div>
+          <div style="height:58px;display:flex;align-items:center;gap:10px;padding:0 18px;border-radius:18px;background:#222d43;color:#f3f4f8;font-size:20px;">
+            <span style="color:#e0b341;font-size:23px;">◷</span><strong id="layma-bypass-progress">0/2 lượt hôm nay</strong>
+          </div>
+          <p id="layma-bypass-message" role="status" aria-live="polite" style="min-height:42px;margin:14px 0 18px;color:#cbd2e1;line-height:1.5;">Đang tải trạng thái link vượt...</p>
+          <button type="button" id="layma-bypass-btn" style="width:100%;min-height:64px;border:0;border-radius:18px;background:linear-gradient(90deg,#d7a52b,#f0c957);color:#151923;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 10px 28px rgba(214,166,45,.18);">LẤY LINK VƯỢT ↗</button>
+          <p style="margin:14px 0 0;color:#8994a9;font-size:12px;line-height:1.5;">Lượt được ghi nhận khi bấm lấy link. Việc bấm nút không tự chứng minh đã hoàn thành nhiệm vụ trên Layma.</p>
         </div>
       </section>
 
@@ -447,6 +450,63 @@
     });
     if (!localStorage.getItem('nabstore_token')) msg.textContent = 'Đăng nhập NAB STORE trước, rồi bấm NHẬN BXU.';
     else msg.textContent = 'Mã link đã sẵn sàng. Bấm NHẬN BXU để nhận thưởng (mỗi token chỉ một lần cho link này).';
+  })();
+  </script>
+
+
+  <script>
+  (() => {
+    const btn = document.getElementById('layma-bypass-btn');
+    const progress = document.getElementById('layma-bypass-progress');
+    const message = document.getElementById('layma-bypass-message');
+    if (!btn || !progress || !message) return;
+    const API = 'https://nab.freesrv.com';
+    const token = () => localStorage.getItem('nabstore_token') || '';
+    async function api(path, method='GET') {
+      const t = token();
+      if (!t) throw new Error('Đăng nhập NAB STORE trước khi lấy link vượt.');
+      const res = await fetch(API + path, {method, headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'}, ...(method === 'POST' ? {body:JSON.stringify({})} : {})});
+      const data = await res.json().catch(()=>({}));
+      if (!res.ok || !data.success) throw new Error(data.error || 'Không tải được trạng thái link vượt.');
+      return data;
+    }
+    async function refresh() {
+      try {
+        const d = await api('/api/bxu/layma/bypass/status');
+        progress.textContent = `${d.used}/${d.limit} lượt hôm nay`;
+        if (!d.links_today) message.textContent = 'Hiện chưa có link vượt. Admin sẽ bổ sung link mới trong panel Discord.';
+        else message.textContent = `Hôm nay đang có ${d.links_today} link vượt khả dụng. Lượt sử dụng reset lúc 00:00 giờ Việt Nam.`;
+        btn.disabled = d.remaining <= 0 || d.links_today <= 0;
+        btn.style.opacity = btn.disabled ? '.55' : '1';
+        btn.textContent = d.remaining <= 0 ? 'ĐÃ HẾT 2 LƯỢT HÔM NAY' : 'LẤY LINK VƯỢT ↗';
+      } catch (e) {
+        progress.textContent = '0/2 lượt hôm nay';
+        message.textContent = e.message;
+        btn.disabled = !token();
+        btn.style.opacity = btn.disabled ? '.55' : '1';
+      }
+    }
+    btn.addEventListener('click', async () => {
+      // Mở tab đồng bộ với click để trình duyệt không chặn popup sau khi fetch xong.
+      const tab = window.open('about:blank', '_blank');
+      btn.disabled = true; btn.textContent = 'ĐANG LẤY LINK...';
+      try {
+        const d = await api('/api/bxu/layma/bypass/take', 'POST');
+        progress.textContent = `${d.used}/${d.limit} lượt hôm nay`;
+        message.textContent = d.message;
+        if (tab) tab.location.href = d.url;
+        else message.textContent += ' Hãy cho phép popup để mở link Layma.';
+        await refresh();
+      } catch (e) {
+        if (tab) tab.close();
+        message.textContent = e.message;
+        await refresh();
+      }
+    });
+    document.querySelectorAll('.tab-btn[data-tab="layma"]').forEach(x => x.addEventListener('click', refresh));
+    const app = document.getElementById('man-hinh-chinh');
+    if (app) new MutationObserver(() => { if (app.style.display !== 'none') refresh(); }).observe(app, {attributes:true,attributeFilter:['style']});
+    refresh();
   })();
   </script>
 
